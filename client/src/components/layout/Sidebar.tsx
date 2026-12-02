@@ -12,6 +12,7 @@ import {
   LogOut,
   X,
   Truck,
+  ChartNoAxesCombined,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -49,6 +50,11 @@ const navigation = [
     name: "Purchases",
     href: "/purchases",
     icon: ShoppingCart,
+  },
+  {
+    name: "Purchases Analytics",
+    href: "/purchasesAnalytics",
+    icon: ChartNoAxesCombined,
   },
 ];
 

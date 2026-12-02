@@ -31,6 +31,6 @@ export interface PurchaseAnalytics {
     average_purchase_value: number;
     monthly_spending: MonthlySpending[];
     top_suppliers: TopSupplier[];
-    top_purchased_products: TopPurchasedProduct[];
+    top_products: TopPurchasedProduct[];
     recent_purchases: RecentPurchase[];
 }

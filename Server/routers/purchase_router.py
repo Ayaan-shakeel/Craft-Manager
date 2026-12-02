@@ -55,6 +55,18 @@ def get_all_purchases(
         "count": len(purchases),
         "purchases": purchases
     }
+@router.get("/purchases/analytics", status_code=status.HTTP_200_OK)
+def get_purchase_analytics(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+
+    analytics = purchase_analytics(db, current_user)
+
+    return {
+        "message": "Purchase analytics retrieved successfully",
+        "analytics": analytics
+    }
 
 
 @router.get("/purchases/{purchase_id}", status_code=status.HTTP_200_OK)
@@ -95,15 +107,3 @@ def get_purchase_item_list(
         "items": items
     }
 
-@router.get("/purchases/analytics", status_code=status.HTTP_200_OK)
-def get_purchase_analytics(
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
-):
-
-    analytics = purchase_analytics(db, current_user)
-
-    return {
-        "message": "Purchase analytics retrieved successfully",
-        "analytics": analytics
-    }

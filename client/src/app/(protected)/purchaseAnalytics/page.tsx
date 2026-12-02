@@ -87,7 +87,7 @@ export default function PurchaseAnalyticsPage() {
                 <TopSuppliers suppliers={analytics.top_suppliers} />
 
                 <TopPurchasedProducts
-                    products={analytics.top_purchased_products}
+                    products={analytics.top_products}
                 />
             </div>
 
