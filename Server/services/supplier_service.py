@@ -3,6 +3,10 @@ from fastapi import HTTPException
 
 from model.supplier_model import Supplier
 from schema.supplier_schema import SupplierCreate, SupplierUpdate
+from sqlalchemy import func
+from model.purchase_model import Purchase
+from model.purchase_item_model import PurchaseItem
+from model.inventory_model import Inventory
 
 
 # Create Supplier
@@ -87,3 +91,60 @@ def delete_supplier(
     db.commit()
 
     return {"message": "Supplier deleted successfully"}
+
+# Supplier Performance Analytics
+def get_supplier_performance_analytics(
+    db: Session,
+    current_user
+):
+    suppliers = db.query(
+        Supplier.id.label("supplier_id"),
+        Supplier.supplier_name,
+        func.count(Purchase.id.distinct()).label("purchase_count"),
+        func.coalesce(
+            func.sum(Purchase.total_amount),
+            0
+        ).label("total_spending")
+    ).outerjoin(
+        Purchase,
+        (Purchase.supplier_id == Supplier.id) &
+        (Purchase.user_id == current_user.id)
+    ).filter(
+        Supplier.user_id == current_user.id
+    ).group_by(
+        Supplier.id,
+        Supplier.supplier_name
+    ).order_by(
+        func.coalesce(func.sum(Purchase.total_amount), 0).desc()
+    ).all()
+
+    total_suppliers = len(suppliers)
+
+    total_spending = sum(
+        float(supplier.total_spending)
+        for supplier in suppliers
+    )
+
+    total_purchases = sum(
+        supplier.purchase_count
+        for supplier in suppliers
+    )
+
+    return {
+        "total_suppliers": total_suppliers,
+        "total_spending": total_spending,
+        "total_purchases": total_purchases,
+        "average_purchase_value": (
+            total_spending / total_purchases
+            if total_purchases > 0 else 0
+        ),
+        "suppliers": [
+            {
+                "supplier_id": supplier.supplier_id,
+                "supplier_name": supplier.supplier_name,
+                "purchase_count": supplier.purchase_count,
+                "total_spending": float(supplier.total_spending)
+            }
+            for supplier in suppliers
+        ]
+    }

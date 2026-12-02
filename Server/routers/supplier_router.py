@@ -16,7 +16,8 @@ from services.supplier_service import (
     get_suppliers,
     get_single_supplier,
     update_supplier,
-    delete_supplier
+    delete_supplier,
+    get_supplier_performance_analytics
 )
 
 
@@ -42,7 +43,22 @@ def create_new_supplier(
         "supplier": new_supplier
     }
 
+# Supplier Performance Analytics
+@router.get("/suppliers/analytics", status_code=status.HTTP_200_OK)
+def supplier_performance_analytics(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
 
+    analytics = get_supplier_performance_analytics(
+        db,
+        current_user
+    )
+
+    return {
+        "message": "Supplier performance analytics retrieved successfully",
+        "analytics": analytics
+    }
 # Get All Suppliers
 @router.get("/suppliers", status_code=status.HTTP_200_OK)
 def get_all_suppliers(
