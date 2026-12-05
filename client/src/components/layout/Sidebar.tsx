@@ -13,6 +13,7 @@ import {
   X,
   Truck,
   ChartNoAxesCombined,
+  UsersRound,
 } from "lucide-react";
 
 interface SidebarProps {
@@ -45,6 +46,11 @@ const navigation = [
     name: "Suppliers",
     href: "/supplier",
     icon: Truck,
+  },
+  {
+    name: "Suppliers Analytics",
+    href: "/supplierAnalytics",
+    icon: UsersRound,
   },
   {
     name: "Purchases",
