@@ -1,6 +1,8 @@
 "use client";
 
 import React from "react";
+import { useRouter } from "next/navigation";
+
 import {
     Search,
     Truck,
@@ -9,6 +11,7 @@ import {
     Mail,
     Phone,
     MapPin,
+    Eye,
 } from "lucide-react";
 
 import { Supplier } from "@/types/supplier";
@@ -30,6 +33,8 @@ export default function SupplierTable({
     onEdit,
     onDelete,
 }: SupplierTableProps) {
+
+    const router = useRouter();
 
     return (
         <div className="rounded-2xl border mr-2 ml-2 border-slate-200 bg-white shadow-sm">
@@ -146,6 +151,14 @@ export default function SupplierTable({
 
                             {/* Actions */}
                             <div className="flex items-center gap-2">
+
+                                <button
+                                    onClick={() => router.push(`/suppliers/${supplier.id}`)}
+                                    className="rounded-lg bg-green-50 p-2.5 text-green-600 transition hover:bg-green-100"
+                                    title="View supplier details"
+                                >
+                                    <Eye size={18} />
+                                </button>
 
                                 <button
                                     onClick={() => onEdit(supplier)}
