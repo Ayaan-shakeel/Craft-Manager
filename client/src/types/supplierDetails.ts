@@ -40,4 +40,11 @@ export interface SupplierDetails {
     statistics: SupplierDetailsStatistics;
     purchase_history: SupplierPurchase[];
     purchased_products: SupplierPurchasedProduct[];
+    monthly_spending: MonthlySupplierSpending[];
+}
+
+export interface MonthlySupplierSpending {
+    month: string;
+    total_spending: number;
+    purchase_count: number;
 }

@@ -153,7 +153,7 @@ export default function SupplierTable({
                             <div className="flex items-center gap-2">
 
                                 <button
-                                    onClick={() => router.push(`/suppliers/${supplier.id}`)}
+                                    onClick={() => router.push(`/supplier/${supplier.id}`)}
                                     className="rounded-lg bg-green-50 p-2.5 text-green-600 transition hover:bg-green-100"
                                     title="View supplier details"
                                 >

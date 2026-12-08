@@ -17,3 +17,4 @@ export interface SupplierFormData {
     address: string;
     notes: string;
 }
+

@@ -182,7 +182,28 @@ def get_supplier_details(
         if total_purchases > 0 else 0
     )
 
-    # 3. Get purchase history
+    # 3. Get Monthly Spending Trends
+    monthly_spending = db.query(
+        func.date_trunc(
+            "month",
+            Purchase.created_at
+        ).label("month"),
+        func.sum(
+            Purchase.total_amount
+        ).label("total_spending"),
+        func.count(
+            Purchase.id
+        ).label("purchase_count")
+    ).filter(
+        Purchase.supplier_id == supplier_id,
+        Purchase.user_id == current_user.id,
+        Purchase.status != "cancelled"
+    ).group_by(
+        func.date_trunc("month", Purchase.created_at)
+    ).order_by(
+        func.date_trunc("month", Purchase.created_at).asc()
+    ).all()
+    # 4. Get purchase history
     purchases = db.query(Purchase).filter(
         Purchase.supplier_id == supplier_id,
         Purchase.user_id == current_user.id
@@ -190,7 +211,7 @@ def get_supplier_details(
         Purchase.created_at.desc()
     ).all()
 
-    # 4. Get purchased products
+    # 5. Get purchased products
     purchase_items = db.query(
         PurchaseItem.id.label("purchase_item_id"),
         PurchaseItem.purchase_id,
@@ -216,7 +237,7 @@ def get_supplier_details(
         Purchase.created_at.desc()
     ).all()
 
-    # 5. Return complete supplier details
+    # 6. Return complete supplier details
     return {
         "supplier": {
             "id": supplier.id,
@@ -233,8 +254,16 @@ def get_supplier_details(
             "total_purchases": total_purchases,
             "total_spending": total_spending,
             "average_purchase_value": average_purchase_value
-        },
+       },
 
+        "monthly_spending": [
+             {
+             "month": item.month.strftime("%Y-%m"),
+             "total_spending": float(item.total_spending or 0),
+             "purchase_count": item.purchase_count
+             }
+             for item in monthly_spending
+       ],
         "purchase_history": [
             {
                 "id": purchase.id,

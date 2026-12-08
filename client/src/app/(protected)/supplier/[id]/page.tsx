@@ -21,6 +21,7 @@ import {
 } from "@/types/supplierDetails";
 
 import { getSupplierDetails } from "@/services/supplierDetailsService";
+import MonthlySpendingChart from "@/components/suppliers/MonthlySpendingChart";
 
 export default function SupplierDetailsPage() {
 
@@ -106,7 +107,7 @@ export default function SupplierDetailsPage() {
         );
     }
 
-    const { supplier, statistics, purchase_history, purchased_products } = details;
+    const { supplier, statistics, purchase_history, purchased_products, monthly_spending } = details;
 
     return (
         <div className="space-y-6 pb-8">
@@ -181,6 +182,9 @@ export default function SupplierDetailsPage() {
                 </div>
 
             </div>
+
+            {/* Monthly Spending Trends */}
+            <MonthlySpendingChart data={monthly_spending} />
 
             {/* Supplier Information */}
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
