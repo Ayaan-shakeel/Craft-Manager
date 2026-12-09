@@ -211,7 +211,7 @@ export default function PurchaseDetailsPage() {
             </div>
 
             {/* Purchased Products */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
 
                 <div className="mb-5 flex items-center gap-2">
 
