@@ -175,7 +175,7 @@ export default function Sidebar({
 
           <div className="my-6 border-t border-slate-200" />
 
-          <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+          <p className="mb-3 px-4 text-xs font-semibold uppercase tracking-wider text-slate-400">
             Other
           </p>
 
