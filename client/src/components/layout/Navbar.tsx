@@ -110,7 +110,7 @@ export default function Navbar({ onMenuClick }: NavbarProps) {
         <div className="hidden h-8 w-px bg-slate-200 sm:block" />
 
         {/* Account */}
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-4">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-50 text-blue-600">
             <UserRound size={19} />
           </div>
