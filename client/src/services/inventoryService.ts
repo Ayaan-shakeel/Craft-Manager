@@ -1,5 +1,6 @@
 import api from "@/lib/api";
 import { InventoryResponse, InventoryQuery, StockMovement } from "@/types/inventory";
+
 export const getInventory = async (
     params: InventoryQuery = {}
 ): Promise<InventoryResponse> => {
