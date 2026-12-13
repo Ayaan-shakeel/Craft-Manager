@@ -20,12 +20,19 @@ import {
     getPurchaseItems,
 } from "@/services/purchaseService";
 
+import { Inventory } from "@/types/inventory";
+import { getInventory } from "@/services/inventoryService";
+import { Supplier } from "@/types/supplier";
+import { getSuppliers } from "@/services/supplierService";
+
 export default function PurchaseDetailsPage() {
 
     const params = useParams();
     const router = useRouter();
 
     const purchaseId = Number(params.id);
+    const [inventory, setInventory] = useState<Inventory[]>([]);
+    const [suppliers, setSuppliers] = useState<Supplier[]>([]);
 
     const [purchase, setPurchase] = useState<PurchaseDetail | null>(null);
     const [loading, setLoading] = useState(true);
@@ -44,6 +51,17 @@ export default function PurchaseDetailsPage() {
                     getSinglePurchase(purchaseId),
                     getPurchaseItems(purchaseId),
                 ]);
+
+                const inventoryData = await getInventory({
+                    page: 1,
+                    limit: 100,
+                });
+
+                const supplierData = await getSuppliers();
+
+                setSuppliers(supplierData);
+
+                setInventory(inventoryData.inventory);
 
                 setPurchase({
                     ...purchaseData,
@@ -176,15 +194,48 @@ export default function PurchaseDetailsPage() {
 
                     <div>
                         <p className="text-xs text-slate-400">
-                            Supplier ID
+                            Supplier
                         </p>
 
-                        <p className="mt-1 flex items-center gap-2 font-semibold text-slate-800">
-                            <Truck size={16} />
-                            {purchase.supplier_id}
-                        </p>
+                        {(() => {
+                            const supplier = suppliers.find(
+                                (item) => item.id === purchase.supplier_id
+                            );
+
+                            return (
+                                <div className="mt-1 space-y-1">
+                                    <p className="flex items-center gap-2 font-semibold text-slate-800">
+                                        <Truck size={16} />
+                                        {supplier?.supplier_name || `Supplier #${purchase.supplier_id}`}
+                                    </p>
+
+                                    {supplier?.contact_person && (
+                                        <p className="text-sm text-slate-500">
+                                            Contact: {supplier.contact_person}
+                                        </p>
+                                    )}
+
+                                    {supplier?.phone && (
+                                        <p className="text-sm text-slate-500">
+                                            Phone: {supplier.phone}
+                                        </p>
+                                    )}
+
+                                    {supplier?.email && (
+                                        <p className="text-sm text-slate-500">
+                                            Email: {supplier.email}
+                                        </p>
+                                    )}
+
+                                    {supplier?.address && (
+                                        <p className="text-sm text-slate-500">
+                                            Address: {supplier.address}
+                                        </p>
+                                    )}
+                                </div>
+                            );
+                        })()}
                     </div>
-
                     <div>
                         <p className="text-xs text-slate-400">
                             Purchase Date
@@ -211,24 +262,88 @@ export default function PurchaseDetailsPage() {
             </div>
 
             {/* Purchased Products */}
+<<<<<<< HEAD
             <div className="rounded-2xl border border-slate-200 bg-white p-7 shadow-sm">
+=======
+            <div className="rounded-2xl border border-slate-200 bg-white shadow-sm">
+>>>>>>> 595a2e6 (Day 171 : Updated Purchases Details Page in frontend)
 
-                <div className="mb-5 flex items-center gap-2">
+                <div className="border-b border-slate-100 p-5">
 
-                    <Package size={22} className="text-blue-600" />
+                    <div className="flex items-center gap-2">
 
-                    <h2 className="text-lg font-bold text-slate-800">
-                        Purchased Products
-                    </h2>
+                        <Package size={22} className="text-blue-600" />
+
+                        <h2 className="text-lg font-bold text-slate-800">
+                            Purchased Products
+                        </h2>
+
+                    </div>
+
+                    <p className="mt-1 text-sm text-slate-500">
+                        {purchase.items.length} items in this purchase.
+                    </p>
 
                 </div>
 
-                <p className="text-sm text-slate-500">
-                    {purchase.items.length} products in this purchase.
-                </p>
+                {purchase.items.length === 0 ? (
+
+                    <div className="p-10 text-center text-slate-500">
+                        No purchased products found.
+                    </div>
+
+                ) : (
+
+                    <div className="overflow-x-auto">
+
+                        <table className="w-full min-w-[600px] text-sm">
+
+                            <thead className="bg-slate-50 text-left text-slate-500">
+
+                                <tr>
+                                    <th className="p-4">Product</th>
+                                    <th className="p-4">Quantity</th>
+                                    <th className="p-4">Unit Cost</th>
+                                    <th className="p-4">Subtotal</th>
+                                </tr>
+
+                            </thead>
+
+                            <tbody className="divide-y divide-slate-100">
+
+                                {purchase.items.map((item) => (
+
+                                    <tr key={item.id} className="hover:bg-slate-50">
+                                        <td className="p-4 font-medium text-slate-800">
+                                            {inventory.find(
+                                                (product) => product.id === item.inventory_id
+                                            )?.product_name || `Product #${item.inventory_id}`}
+                                        </td>
+                                        <td className="p-4 text-slate-600">
+                                            {item.quantity}
+                                        </td>
+
+                                        <td className="p-4 text-slate-600">
+                                            {formatCurrency(Number(item.unit_cost))}
+                                        </td>
+
+                                        <td className="p-4 font-semibold text-slate-800">
+                                            {formatCurrency(Number(item.subtotal))}
+                                        </td>
+
+                                    </tr>
+
+                                ))}
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                )}
 
             </div>
-
         </div>
     );
 }
