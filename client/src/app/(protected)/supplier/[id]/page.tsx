@@ -285,10 +285,14 @@ export default function SupplierDetailsPage() {
 
                                     <tr key={purchase.id} className="hover:bg-slate-50">
 
-                                        <td className="p-4 font-medium text-slate-800">
-                                            {purchase.purchase_number}
+                                        <td className="p-4">
+                                            <button
+                                                onClick={() => router.push(`/purchases/${purchase.id}`)}
+                                                className="font-semibold text-blue-600 transition hover:text-blue-800 hover:underline"
+                                            >
+                                                {purchase.purchase_number}
+                                            </button>
                                         </td>
-
                                         <td className="p-4 text-slate-600">
                                             {formatDate(purchase.created_at)}
                                         </td>
