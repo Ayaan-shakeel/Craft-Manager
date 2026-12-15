@@ -18,7 +18,8 @@ from services.purchase_service import (
     get_purchases,
     get_single_purchase,
     get_purchase_items,
-    purchase_analytics
+    purchase_analytics,
+    cancel_purchase
 )
 router = APIRouter(prefix="/api", tags=["Purchases"])
 
@@ -105,5 +106,23 @@ def get_purchase_item_list(
         "message": "Purchase items retrieved successfully",
         "count": len(items),
         "items": items
+    }
+
+    @router.patch("/purchases/{purchase_id}/cancel", status_code=status.HTTP_200_OK)
+def cancel_existing_purchase(
+    purchase_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+
+    purchase = cancel_purchase(
+        db,
+        purchase_id,
+        current_user
+    )
+
+    return {
+        "message": "Purchase cancelled successfully",
+        "purchase": purchase
     }
 

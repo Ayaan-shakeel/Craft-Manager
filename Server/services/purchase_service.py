@@ -172,6 +172,97 @@ def get_purchase_items(db: Session, purchase_id: int, current_user):
 
     return items
 
+    def cancel_purchase(db: Session, purchase_id: int, current_user):
+
+    try:
+
+        # Find purchase and verify ownership
+        purchase = db.query(Purchase).filter(
+            Purchase.id == purchase_id,
+            Purchase.user_id == current_user.id
+        ).with_for_update().first()
+
+        if purchase is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Purchase not found"
+            )
+
+        # Prevent duplicate cancellation
+        if purchase.status == "cancelled":
+            raise HTTPException(
+                status_code=400,
+                detail="Purchase is already cancelled"
+            )
+
+        # Only received purchases can be cancelled
+        if purchase.status != "received":
+            raise HTTPException(
+                status_code=400,
+                detail="Only received purchases can be cancelled"
+            )
+
+        # Fetch purchase items
+        purchase_items = db.query(PurchaseItem).filter(
+            PurchaseItem.purchase_id == purchase.id
+        ).all()
+
+        if not purchase_items:
+            raise HTTPException(
+                status_code=400,
+                detail="Purchase has no items to cancel"
+            )
+
+        # Restore inventory quantities
+        for item in purchase_items:
+
+            inventory = db.query(Inventory).filter(
+                Inventory.id == item.inventory_id,
+                Inventory.user_id == current_user.id
+            ).with_for_update().first()
+
+            if inventory is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail=f"Inventory item {item.inventory_id} not found"
+                )
+
+            previous_quantity = inventory.quantity
+
+            inventory.quantity += item.quantity
+
+            # Record stock restoration
+            record_stock_movement(
+                db=db,
+                current_user=current_user,
+                inventory=inventory,
+                movement_type="adjustment",
+                previous_quantity=previous_quantity,
+                quantity_changed=item.quantity,
+                reason=f"Stock restored from cancelled purchase {purchase.purchase_number}"
+            )
+
+        # Update purchase status
+        purchase.status = "cancelled"
+
+        db.commit()
+
+        db.refresh(purchase)
+
+        return purchase
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except SQLAlchemyError:
+        db.rollback()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Failed to cancel purchase"
+        )
+
 def purchase_analytics(db: Session, current_user):
 
     # 1. Total purchases
