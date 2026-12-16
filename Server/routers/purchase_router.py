@@ -108,7 +108,7 @@ def get_purchase_item_list(
         "items": items
     }
 
-    @router.patch("/purchases/{purchase_id}/cancel", status_code=status.HTTP_200_OK)
+@router.patch("/purchases/{purchase_id}/cancel", status_code=status.HTTP_200_OK)
 def cancel_existing_purchase(
     purchase_id: int,
     current_user: User = Depends(get_current_user),

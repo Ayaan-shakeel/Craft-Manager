@@ -20,3 +20,11 @@ export const createPurchase = async (data: PurchaseFormData) => {
     const response = await api.post("/api/purchases", data);
     return response.data;
 };
+
+export const cancelPurchase = async (purchaseId: number) => {
+    const response = await api.patch(
+        `/api/purchases/${purchaseId}/cancel`
+    );
+
+    return response.data;
+};

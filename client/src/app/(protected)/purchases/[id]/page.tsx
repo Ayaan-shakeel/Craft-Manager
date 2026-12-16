@@ -9,8 +9,9 @@ import {
     CalendarDays,
     Truck,
     Package,
+    XCircle,
+    AlertTriangle,
 } from "lucide-react";
-
 import {
     PurchaseDetail,
 } from "@/types/purchase";
@@ -18,8 +19,8 @@ import {
 import {
     getSinglePurchase,
     getPurchaseItems,
+    cancelPurchase,
 } from "@/services/purchaseService";
-
 export default function PurchaseDetailsPage() {
 
     const params = useParams();
@@ -30,6 +31,9 @@ export default function PurchaseDetailsPage() {
     const [purchase, setPurchase] = useState<PurchaseDetail | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
+    const [showCancelDialog, setShowCancelDialog] = useState(false);
+    const [cancelling, setCancelling] = useState(false);
+    const [cancelError, setCancelError] = useState("");
 
     useEffect(() => {
 
@@ -92,6 +96,38 @@ export default function PurchaseDetailsPage() {
 
     };
 
+    const handleCancelPurchase = async () => {
+        try {
+            setCancelling(true);
+            setCancelError("");
+
+            await cancelPurchase(purchaseId);
+
+            const [purchaseData, purchaseItems] = await Promise.all([
+                getSinglePurchase(purchaseId),
+                getPurchaseItems(purchaseId),
+            ]);
+
+            setPurchase({
+                ...purchaseData,
+                items: purchaseItems,
+            });
+
+            setShowCancelDialog(false);
+
+        } catch (error: any) {
+            console.error("Failed to cancel purchase:", error);
+
+            setCancelError(
+                error.response?.data?.detail ||
+                "Failed to cancel purchase. Please try again."
+            );
+
+        } finally {
+            setCancelling(false);
+        }
+    };
+
     if (loading) {
         return (
             <div className="p-10 text-center text-slate-500">
@@ -135,24 +171,46 @@ export default function PurchaseDetailsPage() {
                     Back to Purchases
                 </button>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
 
-                    <div className="rounded-xl bg-blue-100 p-3 text-blue-600">
-                        <ShoppingCart size={26} />
+                    <div className="flex items-center gap-3">
+
+                        <div className="rounded-xl bg-blue-100 p-3 text-blue-600">
+                            <ShoppingCart size={26} />
+                        </div>
+
+                        <div>
+                            <h1 className="text-2xl font-bold text-slate-800">
+                                Purchase Details
+                            </h1>
+
+                            <p className="mt-1 text-sm text-slate-500">
+                                {purchase.purchase_number}
+                            </p>
+                        </div>
+
                     </div>
 
-                    <div>
-                        <h1 className="text-2xl font-bold text-slate-800">
-                            Purchase Details
-                        </h1>
+                    {purchase.status === "received" && (
+                        <button
+                            onClick={() => {
+                                setCancelError("");
+                                setShowCancelDialog(true);
+                            }}
+                            className="flex items-center justify-center gap-2 rounded-lg bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-100"
+                        >
+                            <XCircle size={18} />
+                            Cancel Purchase
+                        </button>
+                    )}
 
-                        <p className="mt-1 text-sm text-slate-500">
-                            {purchase.purchase_number}
-                        </p>
-                    </div>
+                    {purchase.status === "cancelled" && (
+                        <span className="rounded-lg bg-red-100 px-4 py-2.5 text-sm font-semibold text-red-700">
+                            Purchase Cancelled
+                        </span>
+                    )}
 
                 </div>
-
             </div>
 
             {/* Purchase Information */}
@@ -230,82 +288,82 @@ export default function PurchaseDetailsPage() {
             </div>
 
             {/* Purchase Summary */}
-<div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
 
-    {/* Summary Card */}
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                {/* Summary Card */}
+                <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
 
-        <h2 className="mb-5 text-lg font-bold text-slate-800">
-            Purchase Summary
-        </h2>
+                    <h2 className="mb-5 text-lg font-bold text-slate-800">
+                        Purchase Summary
+                    </h2>
 
-        <div className="space-y-4">
+                    <div className="space-y-4">
 
-            <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-500">
-                    Total Products
-                </span>
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm text-slate-500">
+                                Total Products
+                            </span>
 
-                <span className="font-semibold text-slate-800">
-                    {purchase.items.length}
-                </span>
-            </div>
+                            <span className="font-semibold text-slate-800">
+                                {purchase.items.length}
+                            </span>
+                        </div>
 
-            <div className="flex items-center justify-between">
-                <span className="text-sm text-slate-500">
-                    Total Quantity
-                </span>
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm text-slate-500">
+                                Total Quantity
+                            </span>
 
-                <span className="font-semibold text-slate-800">
-                    {purchase.items.reduce(
-                        (total, item) => total + item.quantity,
-                        0
+                            <span className="font-semibold text-slate-800">
+                                {purchase.items.reduce(
+                                    (total, item) => total + item.quantity,
+                                    0
+                                )}
+                            </span>
+                        </div>
+
+                        <div className="border-t border-slate-100 pt-4">
+
+                            <div className="flex items-center justify-between">
+                                <span className="font-semibold text-slate-700">
+                                    Total Amount
+                                </span>
+
+                                <span className="text-xl font-bold text-blue-600">
+                                    {formatCurrency(Number(purchase.total_amount))}
+                                </span>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                {/* Purchase Notes */}
+                <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+
+                    <h2 className="mb-5 text-lg font-bold text-slate-800">
+                        Purchase Notes
+                    </h2>
+
+                    {purchase.notes ? (
+
+                        <p className="whitespace-pre-wrap text-sm leading-6 text-slate-600">
+                            {purchase.notes}
+                        </p>
+
+                    ) : (
+
+                        <p className="text-sm italic text-slate-400">
+                            No notes available for this purchase.
+                        </p>
+
                     )}
-                </span>
-            </div>
 
-            <div className="border-t border-slate-100 pt-4">
-
-                <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-700">
-                        Total Amount
-                    </span>
-
-                    <span className="text-xl font-bold text-blue-600">
-                        {formatCurrency(Number(purchase.total_amount))}
-                    </span>
                 </div>
 
             </div>
-
-        </div>
-
-    </div>
-
-    {/* Purchase Notes */}
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-
-        <h2 className="mb-5 text-lg font-bold text-slate-800">
-            Purchase Notes
-        </h2>
-
-        {purchase.notes ? (
-
-            <p className="whitespace-pre-wrap text-sm leading-6 text-slate-600">
-                {purchase.notes}
-            </p>
-
-        ) : (
-
-            <p className="text-sm italic text-slate-400">
-                No notes available for this purchase.
-            </p>
-
-        )}
-
-    </div>
-
-</div>
         </div>
     );
 }
