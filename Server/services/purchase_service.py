@@ -174,13 +174,14 @@ def get_purchase_items(db: Session, purchase_id: int, current_user):
 
     def cancel_purchase(db: Session, purchase_id: int, current_user):
 
-    try:
+
+        try:
 
         # Find purchase and verify ownership
-        purchase = db.query(Purchase).filter(
-            Purchase.id == purchase_id,
-            Purchase.user_id == current_user.id
-        ).with_for_update().first()
+           purchase = db.query(Purchase).filter(
+              Purchase.id == purchase_id,
+              Purchase.user_id == current_user.id
+            ).with_for_update().first()
 
         if purchase is None:
             raise HTTPException(

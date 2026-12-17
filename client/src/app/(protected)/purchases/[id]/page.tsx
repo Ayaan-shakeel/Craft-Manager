@@ -364,6 +364,60 @@ export default function PurchaseDetailsPage() {
                 </div>
 
             </div>
+
+            {showCancelDialog && (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+
+        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+
+            <div className="mb-4 flex items-center gap-3">
+
+                <div className="rounded-full bg-red-100 p-3 text-red-600">
+                    <AlertTriangle size={22} />
+                </div>
+
+                <h2 className="text-xl font-bold text-slate-800">
+                    Cancel Purchase?
+                </h2>
+
+            </div>
+
+            <p className="text-sm leading-6 text-slate-600">
+                Are you sure you want to cancel this purchase?
+                The purchased quantities will be restored to inventory,
+                and this purchase will be marked as cancelled.
+            </p>
+
+            {cancelError && (
+                <div className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">
+                    {cancelError}
+                </div>
+            )}
+
+            <div className="mt-6 flex justify-end gap-3">
+
+                <button
+                    onClick={() => setShowCancelDialog(false)}
+                    disabled={cancelling}
+                    className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                >
+                    Keep Purchase
+                </button>
+
+                <button
+                    onClick={handleCancelPurchase}
+                    disabled={cancelling}
+                    className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                    {cancelling ? "Cancelling..." : "Yes, Cancel Purchase"}
+                </button>
+
+            </div>
+
+        </div>
+
+    </div>
+)}
         </div>
     );
 }

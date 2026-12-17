@@ -6,13 +6,6 @@ from auth import get_current_user
 from model.user_model import User
 
 from schema.purchase_schema import PurchaseCreate
-
-from services.purchase_service import (
-    create_purchase,
-    get_purchases,
-    get_single_purchase,
-    get_purchase_items
-)
 from services.purchase_service import (
     create_purchase,
     get_purchases,
