@@ -1,8 +1,14 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Plus, ShoppingCart, X, Eye } from "lucide-react";
-
+import {
+    Plus,
+    ShoppingCart,
+    X,
+    Eye,
+    XCircle,
+    AlertTriangle,
+} from "lucide-react";
 import {
     Purchase,
     PurchaseDetail,
@@ -18,6 +24,7 @@ import {
     createPurchase,
     getSinglePurchase,
     getPurchaseItems,
+    cancelPurchase,
 } from "@/services/purchaseService";
 
 import { getSuppliers } from "@/services/supplierService";
@@ -60,6 +67,11 @@ export default function PurchasesPage() {
         useState<PurchaseDetail | null>(null);
 
     const [loadingDetails, setLoadingDetails] = useState(false);
+
+    // Purchase cancellation
+    const [showCancelDialog, setShowCancelDialog] = useState(false);
+    const [cancelling, setCancelling] = useState(false);
+    const [cancelError, setCancelError] = useState("");
 
     // Fetch purchases
     const fetchPurchases = async () => {
@@ -251,6 +263,45 @@ export default function PurchasesPage() {
         }
     };
 
+    // Cancel purchase
+    const handleCancelPurchase = async () => {
+        if (!selectedPurchase) return;
+
+        try {
+            setCancelling(true);
+            setCancelError("");
+
+            await cancelPurchase(selectedPurchase.id);
+
+            const [purchaseData, purchaseItems] = await Promise.all([
+                getSinglePurchase(selectedPurchase.id),
+                getPurchaseItems(selectedPurchase.id),
+            ]);
+
+            setSelectedPurchase({
+                ...purchaseData,
+                items: purchaseItems,
+            });
+
+            await Promise.all([
+                fetchPurchases(),
+                fetchInventory(),
+            ]);
+
+            setShowCancelDialog(false);
+
+        } catch (error: any) {
+            console.error("Failed to cancel purchase:", error);
+
+            setCancelError(
+                error.response?.data?.detail ||
+                "Failed to cancel purchase. Please try again."
+            );
+
+        } finally {
+            setCancelling(false);
+        }
+    };
     // Statistics
     const totalSpent = purchases.reduce(
         (total, purchase) =>
@@ -407,7 +458,10 @@ export default function PurchasesPage() {
                                             Status
                                         </p>
 
-                                        <p className="mt-1 font-semibold capitalize text-green-600">
+                                        <p className={`mt-1 font-semibold capitalize ${selectedPurchase.status === "cancelled"
+                                                ? "text-red-600"
+                                                : "text-green-600"
+                                            }`}>
                                             {selectedPurchase.status}
                                         </p>
                                     </div>
@@ -517,6 +571,30 @@ export default function PurchasesPage() {
 
                                 </div>
 
+                                {/* Purchase Actions */}
+                                {selectedPurchase.status === "received" && (
+                                    <div className="flex justify-end">
+
+                                        <button
+                                            onClick={() => {
+                                                setCancelError("");
+                                                setShowCancelDialog(true);
+                                            }}
+                                            className="flex items-center gap-2 rounded-lg bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600 transition hover:bg-red-100"
+                                        >
+                                            <XCircle size={18} />
+                                            Cancel Purchase
+                                        </button>
+
+                                    </div>
+                                )}
+
+                                {selectedPurchase.status === "cancelled" && (
+                                    <div className="rounded-lg bg-red-50 p-3 text-center text-sm font-semibold text-red-700">
+                                        This purchase has been cancelled.
+                                    </div>
+                                )}
+
                             </div>
 
                         )}
@@ -525,6 +603,61 @@ export default function PurchasesPage() {
 
                 </div>
 
+            )}
+
+            {/* Cancel Purchase Confirmation */}
+            {showCancelDialog && selectedPurchase && (
+                <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4">
+
+                    <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+
+                        <div className="mb-4 flex items-center gap-3">
+
+                            <div className="rounded-full bg-red-100 p-3 text-red-600">
+                                <AlertTriangle size={22} />
+                            </div>
+
+                            <h2 className="text-xl font-bold text-slate-800">
+                                Cancel Purchase?
+                            </h2>
+
+                        </div>
+
+                        <p className="text-sm leading-6 text-slate-600">
+                            Are you sure you want to cancel this purchase?
+                            The purchased quantities will be restored to inventory,
+                            and this purchase will be marked as cancelled.
+                        </p>
+
+                        {cancelError && (
+                            <div className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-600">
+                                {cancelError}
+                            </div>
+                        )}
+
+                        <div className="mt-6 flex justify-end gap-3">
+
+                            <button
+                                onClick={() => setShowCancelDialog(false)}
+                                disabled={cancelling}
+                                className="rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+                            >
+                                Keep Purchase
+                            </button>
+
+                            <button
+                                onClick={handleCancelPurchase}
+                                disabled={cancelling}
+                                className="rounded-lg bg-red-600 px-4 py-2 text-sm font-semibold text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                {cancelling ? "Cancelling..." : "Yes, Cancel Purchase"}
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
             )}
 
         </div>
