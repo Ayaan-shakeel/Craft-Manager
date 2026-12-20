@@ -11,6 +11,7 @@ from routers.inventory_router import router as inventory_router
 from routers.notification_router import router as notification_router
 from routers.supplier_router import router as supplier_router
 from routers.purchase_router import router as purchase_router
+from routers.purchase_router import router as purchase_return_router
 
 from fastapi.middleware.cors import CORSMiddleware
 app = FastAPI(
@@ -35,6 +36,7 @@ app.include_router(inventory_router)
 app.include_router(notification_router)
 app.include_router(supplier_router)
 app.include_router(purchase_router)
+app.include_router(purchase_return_router)
 @app.get('/')
 def home():
     return{"status":1,"message":"Hello World"}
