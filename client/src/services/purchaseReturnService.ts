@@ -19,3 +19,4 @@ export const getPurchaseReturnItems = async (returnId: number) => {
 export const createPurchaseReturn = async (data: PurchaseReturnFormData) => {
     const response = await api.post("/api/purchase-returns", data);
     return response.data;
+}
