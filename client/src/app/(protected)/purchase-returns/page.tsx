@@ -5,6 +5,7 @@ import { RefreshCw, RotateCcw, AlertCircle } from "lucide-react";
 
 import { getPurchaseReturns } from "@/services/purchaseReturnService";
 import { PurchaseReturn } from "@/types/purchaseReturn";
+import CreatePurchaseReturn from "@/components/purchases/CreatePurchaseReturn";
 
 export default function PurchaseReturnsPage() {
     const [returns, setReturns] = useState<PurchaseReturn[]>([]);
@@ -66,6 +67,9 @@ export default function PurchaseReturnsPage() {
                 </button>
             </div>
 
+            {/* Create Return Form */}
+            <CreatePurchaseReturn onSuccess={fetchReturns} />
+
             {/* Summary */}
             <div className="rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
                 <div className="flex items-center gap-3">
@@ -96,7 +100,7 @@ export default function PurchaseReturnsPage() {
                 </div>
             )}
 
-            {/* Returns Table */}
+            {/* Return History */}
             <div className="overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
 
                 <div className="border-b border-gray-200 px-5 py-4 dark:border-gray-800">
@@ -114,10 +118,7 @@ export default function PurchaseReturnsPage() {
                     </div>
                 ) : returns.length === 0 ? (
                     <div className="flex flex-col items-center justify-center px-4 py-16 text-center">
-                        <RotateCcw
-                            size={36}
-                            className="mb-3 text-gray-400"
-                        />
+                        <RotateCcw size={36} className="mb-3 text-gray-400" />
 
                         <h3 className="font-semibold text-gray-900 dark:text-white">
                             No purchase returns yet
@@ -132,29 +133,12 @@ export default function PurchaseReturnsPage() {
                         <table className="w-full text-left text-sm">
                             <thead className="bg-gray-50 text-gray-600 dark:bg-gray-800/50 dark:text-gray-400">
                                 <tr>
-                                    <th className="px-5 py-4 font-medium">
-                                        Return Number
-                                    </th>
-
-                                    <th className="px-5 py-4 font-medium">
-                                        Purchase ID
-                                    </th>
-
-                                    <th className="px-5 py-4 font-medium">
-                                        Return Date
-                                    </th>
-
-                                    <th className="px-5 py-4 font-medium">
-                                        Reason
-                                    </th>
-
-                                    <th className="px-5 py-4 font-medium">
-                                        Amount
-                                    </th>
-
-                                    <th className="px-5 py-4 font-medium">
-                                        Status
-                                    </th>
+                                    <th className="px-5 py-4 font-medium">Return Number</th>
+                                    <th className="px-5 py-4 font-medium">Purchase ID</th>
+                                    <th className="px-5 py-4 font-medium">Return Date</th>
+                                    <th className="px-5 py-4 font-medium">Reason</th>
+                                    <th className="px-5 py-4 font-medium">Amount</th>
+                                    <th className="px-5 py-4 font-medium">Status</th>
                                 </tr>
                             </thead>
 
