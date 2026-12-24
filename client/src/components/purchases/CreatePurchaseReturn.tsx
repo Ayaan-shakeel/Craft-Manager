@@ -1,4 +1,4 @@
-"use client";
+⁷"use client";
 
 import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle, Loader2, RotateCcw } from "lucide-react";
@@ -170,7 +170,7 @@ export default function CreatePurchaseReturn({
                 </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-6 ">
 
                 {/* Purchase Selection */}
                 <div>
