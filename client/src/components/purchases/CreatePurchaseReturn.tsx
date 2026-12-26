@@ -1,15 +1,26 @@
-⁷"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle, Loader2, RotateCcw } from "lucide-react";
 
 import { getPurchases, getPurchaseItems } from "@/services/purchaseService";
-import { createPurchaseReturn } from "@/services/purchaseReturnService";
+import { createPurchaseReturn, getReturnablePurchaseItems } from "@/services/purchaseReturnService";
 
-import { Purchase, PurchaseItem } from "@/types/purchase";
+import { Purchase } from "@/types/purchase";
 
 interface CreatePurchaseReturnProps {
     onSuccess?: () => void;
+}
+
+interface ReturnablePurchaseItem {
+    id: number;
+    purchase_id: number;
+    inventory_id: number;
+    quantity: number;
+    returned_quantity: number;
+    remaining_quantity: number;
+    unit_cost: number;
+    subtotal: number;
 }
 
 export default function CreatePurchaseReturn({
@@ -17,7 +28,7 @@ export default function CreatePurchaseReturn({
 }: CreatePurchaseReturnProps) {
     const [purchases, setPurchases] = useState<Purchase[]>([]);
     const [selectedPurchase, setSelectedPurchase] = useState<number | "">("");
-    const [purchaseItems, setPurchaseItems] = useState<PurchaseItem[]>([]);
+    const [purchaseItems, setPurchaseItems] = useState<ReturnablePurchaseItem[]>([]);
     const [quantities, setQuantities] = useState<Record<number, number>>({});
     const [reason, setReason] = useState("");
 
@@ -61,16 +72,19 @@ export default function CreatePurchaseReturn({
         try {
             setLoadingItems(true);
 
-            const items = await getPurchaseItems(Number(purchaseId));
+            const items = await getReturnablePurchaseItems(Number(purchaseId));
             setPurchaseItems(items);
-        } catch (err) {
+        } catch (err: any) {
             console.error(err);
-            setError("Unable to load products from this purchase.");
+
+            setError(
+                err.response?.data?.detail ||
+                "Unable to load returnable products."
+            );
         } finally {
             setLoadingItems(false);
         }
     };
-
     const handleQuantityChange = (itemId: number, value: string) => {
         const quantity = Number(value);
 
@@ -223,7 +237,9 @@ export default function CreatePurchaseReturn({
                                     <thead className="bg-gray-50 text-gray-600 dark:bg-gray-800 dark:text-gray-300">
                                         <tr>
                                             <th className="px-4 py-3">Product</th>
-                                            <th className="px-4 py-3">Purchased Qty</th>
+                                            <th className="px-4 py-3">Purchased</th>
+                                            <th className="px-4 py-3">Previously Returned</th>
+                                            <th className="px-4 py-3">Remaining</th>
                                             <th className="px-4 py-3">Unit Cost</th>
                                             <th className="px-4 py-3">Return Qty</th>
                                         </tr>
@@ -241,6 +257,14 @@ export default function CreatePurchaseReturn({
                                                 </td>
 
                                                 <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
+                                                    {item.returned_quantity}
+                                                </td>
+
+                                                <td className="px-4 py-3 font-semibold text-green-600 dark:text-green-400">
+                                                    {item.remaining_quantity}
+                                                </td>
+
+                                                <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
                                                     ₹{Number(item.unit_cost).toFixed(2)}
                                                 </td>
 
@@ -248,13 +272,14 @@ export default function CreatePurchaseReturn({
                                                     <input
                                                         type="number"
                                                         min="0"
-                                                        max={item.quantity}
+                                                        max={item.remaining_quantity}
                                                         value={quantities[item.id] ?? ""}
+                                                        disabled={item.remaining_quantity === 0}
                                                         onChange={(e) =>
                                                             handleQuantityChange(item.id, e.target.value)
                                                         }
                                                         placeholder="0"
-                                                        className="w-24 rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 outline-none focus:border-orange-500 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
+                                                        className="w-24 rounded-lg border border-gray-300 bg-white px-3 py-2 text-gray-900 outline-none focus:border-orange-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-800 dark:text-white"
                                                     />
                                                 </td>
                                             </tr>

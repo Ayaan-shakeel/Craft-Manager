@@ -11,7 +11,7 @@ from routers.inventory_router import router as inventory_router
 from routers.notification_router import router as notification_router
 from routers.supplier_router import router as supplier_router
 from routers.purchase_router import router as purchase_router
-from routers.purchase_router import router as purchase_return_router
+from routers.purchase_return_router import router as purchase_return_router
 
 from fastapi.middleware.cors import CORSMiddleware
 app = FastAPI(
