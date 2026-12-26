@@ -11,7 +11,8 @@ from services.purchase_return_service import (
     create_purchase_return,
     get_purchase_returns,
     get_single_purchase_return,
-    get_purchase_return_items
+    get_purchase_return_items,
+    get_returnable_purchase_items
 )
 
 
@@ -94,3 +95,17 @@ def get_return_items(
     return {
         "items": items
     }
+
+@router.get("/purchases/{purchase_id}/returnable-items")
+def get_returnable_items(
+    purchase_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    items = get_returnable_purchase_items(
+        db,
+        purchase_id,
+        current_user
+    )
+
+    return {"items": items}

@@ -20,3 +20,11 @@ export const createPurchaseReturn = async (data: PurchaseReturnFormData) => {
     const response = await api.post("/api/purchase-returns", data);
     return response.data;
 }
+
+export const getReturnablePurchaseItems = async (purchaseId: number) => {
+    const response = await api.get(
+        `/api/purchases/${purchaseId}/returnable-items`
+    );
+
+    return response.data.items;
+};

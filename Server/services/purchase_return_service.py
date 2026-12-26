@@ -257,3 +257,72 @@ def get_purchase_return_items(
     ).all()
 
     return items
+
+def get_returnable_purchase_items(
+    db: Session,
+    purchase_id: int,
+    current_user
+):
+    # 1. Verify purchase ownership
+    purchase = db.query(Purchase).filter(
+        Purchase.id == purchase_id,
+        Purchase.user_id == current_user.id
+    ).first()
+
+    if purchase is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Purchase not found"
+        )
+
+    # 2. Only received purchases can be returned
+    if purchase.status != "received":
+        raise HTTPException(
+            status_code=400,
+            detail="Only received purchases can be returned"
+        )
+
+    # 3. Fetch original purchase items
+    purchase_items = db.query(PurchaseItem).filter(
+        PurchaseItem.purchase_id == purchase.id
+    ).all()
+
+    result = []
+
+    for item in purchase_items:
+
+        # 4. Calculate previously returned quantity
+        previously_returned = db.query(
+            func.coalesce(
+                func.sum(PurchaseReturnItem.quantity),
+                0
+            )
+        ).join(
+            PurchaseReturn,
+            PurchaseReturn.id == PurchaseReturnItem.return_id
+        ).filter(
+            PurchaseReturnItem.purchase_item_id == item.id,
+            PurchaseReturn.user_id == current_user.id,
+            PurchaseReturn.status == "completed"
+        ).scalar()
+
+        returned_quantity = int(previously_returned or 0)
+
+        # 5. Calculate remaining quantity
+        remaining_quantity = max(
+            0,
+            item.quantity - returned_quantity
+        )
+
+        result.append({
+            "id": item.id,
+            "purchase_id": item.purchase_id,
+            "inventory_id": item.inventory_id,
+            "quantity": item.quantity,
+            "returned_quantity": returned_quantity,
+            "remaining_quantity": remaining_quantity,
+            "unit_cost": float(item.unit_cost),
+            "subtotal": float(item.subtotal)
+        })
+
+    return result
