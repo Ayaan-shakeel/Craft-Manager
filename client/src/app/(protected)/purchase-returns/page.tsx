@@ -88,7 +88,7 @@ export default function PurchaseReturnsPage() {
 
             setDetailsError(
                 err.response?.data?.detail ||
-                    "Unable to load purchase return details."
+                "Unable to load purchase return details."
             );
         } finally {
             setLoadingDetails(false);
@@ -389,10 +389,15 @@ export default function PurchaseReturnsPage() {
                                                 <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
                                                     {selectedItems.map((item) => (
                                                         <tr key={item.id}>
-                                                            <td className="px-4 py-3 text-gray-900 dark:text-white">
-                                                                Inventory #{item.inventory_id}
-                                                            </td>
+                                                            <td className="px-4 py-3">
+                                                                <div className="font-medium text-gray-900 dark:text-white">
+                                                                    {item.product_name}
+                                                                </div>
 
+                                                                <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                                                    SKU: {item.sku || "N/A"}
+                                                                </div>
+                                                            </td>
                                                             <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
                                                                 {item.quantity}
                                                             </td>
