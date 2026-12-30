@@ -3,6 +3,8 @@ export interface PurchaseReturnItem {
     return_id: number;
     purchase_item_id: number;
     inventory_id: number;
+    product_name: string;
+    sku: string | null;
     quantity: number;
     unit_cost: number;
     subtotal: number;

@@ -252,11 +252,33 @@ def get_purchase_return_items(
         current_user
     )
 
-    items = db.query(PurchaseReturnItem).filter(
+    items = db.query(
+        PurchaseReturnItem,
+        Inventory.product_name,
+        Inventory.sku
+    ).join(
+        Inventory,
+        Inventory.id == PurchaseReturnItem.inventory_id
+    ).filter(
         PurchaseReturnItem.return_id == purchase_return.id
     ).all()
 
-    return items
+    result = []
+
+    for item, product_name, sku in items:
+        result.append({
+            "id": item.id,
+            "return_id": item.return_id,
+            "purchase_item_id": item.purchase_item_id,
+            "inventory_id": item.inventory_id,
+            "product_name": product_name,
+            "sku": sku,
+            "quantity": item.quantity,
+            "unit_cost": float(item.unit_cost),
+            "subtotal": float(item.subtotal)
+        })
+
+    return result
 
 def get_returnable_purchase_items(
     db: Session,
