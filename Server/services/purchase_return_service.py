@@ -280,6 +280,7 @@ def get_purchase_return_items(
 
     return result
 
+
 def get_returnable_purchase_items(
     db: Session,
     purchase_id: int,
@@ -304,14 +305,22 @@ def get_returnable_purchase_items(
             detail="Only received purchases can be returned"
         )
 
-    # 3. Fetch original purchase items
-    purchase_items = db.query(PurchaseItem).filter(
-        PurchaseItem.purchase_id == purchase.id
+    # 3. Fetch original purchase items with inventory details
+    purchase_items = db.query(
+        PurchaseItem,
+        Inventory.product_name,
+        Inventory.sku
+    ).join(
+        Inventory,
+        Inventory.id == PurchaseItem.inventory_id
+    ).filter(
+        PurchaseItem.purchase_id == purchase.id,
+        Inventory.user_id == current_user.id
     ).all()
 
     result = []
 
-    for item in purchase_items:
+    for item, product_name, sku in purchase_items:
 
         # 4. Calculate previously returned quantity
         previously_returned = db.query(
@@ -336,10 +345,13 @@ def get_returnable_purchase_items(
             item.quantity - returned_quantity
         )
 
+        # 6. Include product information
         result.append({
             "id": item.id,
             "purchase_id": item.purchase_id,
             "inventory_id": item.inventory_id,
+            "product_name": product_name,
+            "sku": sku,
             "quantity": item.quantity,
             "returned_quantity": returned_quantity,
             "remaining_quantity": remaining_quantity,

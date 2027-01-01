@@ -19,6 +19,8 @@ interface ReturnablePurchaseItem {
     id: number;
     purchase_id: number;
     inventory_id: number;
+    product_name: string;
+    sku: string | null;
     quantity: number;
     returned_quantity: number;
     remaining_quantity: number;
@@ -84,7 +86,7 @@ export default function CreatePurchaseReturn({
 
             setError(
                 err.response?.data?.detail ||
-                    "Unable to load returnable products."
+                "Unable to load returnable products."
             );
         } finally {
             setLoadingItems(false);
@@ -186,7 +188,7 @@ export default function CreatePurchaseReturn({
 
             setError(
                 err.response?.data?.detail ||
-                    "Failed to create purchase return. Please try again."
+                "Failed to create purchase return. Please try again."
             );
         } finally {
             setSubmitting(false);
@@ -305,20 +307,25 @@ export default function CreatePurchaseReturn({
                                                 quantity > 0 &&
                                                 (!Number.isInteger(quantity) ||
                                                     quantity >
-                                                        item.remaining_quantity);
+                                                    item.remaining_quantity);
 
                                             const subtotal =
                                                 quantity > 0
                                                     ? quantity *
-                                                      Number(item.unit_cost)
+                                                    Number(item.unit_cost)
                                                     : 0;
 
                                             return (
                                                 <tr key={item.id}>
-                                                    <td className="px-4 py-3 text-gray-900 dark:text-white">
-                                                        Inventory #{item.inventory_id}
-                                                    </td>
+                                                    <td className="px-4 py-3">
+                                                        <div className="font-medium text-gray-900 dark:text-white">
+                                                            {item.product_name}
+                                                        </div>
 
+                                                        <div className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                                            SKU: {item.sku || "N/A"}
+                                                        </div>
+                                                    </td>
                                                     <td className="px-4 py-3 text-gray-600 dark:text-gray-300">
                                                         {item.quantity}
                                                     </td>
@@ -346,7 +353,7 @@ export default function CreatePurchaseReturn({
                                                             step="1"
                                                             value={
                                                                 quantities[
-                                                                    item.id
+                                                                item.id
                                                                 ] ?? ""
                                                             }
                                                             disabled={
@@ -360,11 +367,10 @@ export default function CreatePurchaseReturn({
                                                                 )
                                                             }
                                                             placeholder="0"
-                                                            className={`w-24 rounded-lg border bg-white px-3 py-2 text-gray-900 outline-none focus:border-orange-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-gray-800 dark:text-white ${
-                                                                invalid
+                                                            className={`w-24 rounded-lg border bg-white px-3 py-2 text-gray-900 outline-none focus:border-orange-500 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-gray-800 dark:text-white ${invalid
                                                                     ? "border-red-500"
                                                                     : "border-gray-300 dark:border-gray-700"
-                                                            }`}
+                                                                }`}
                                                         />
 
                                                         {invalid && (
