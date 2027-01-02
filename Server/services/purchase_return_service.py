@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy import func
+from sqlalchemy import func, extract
 from fastapi import HTTPException
 from decimal import Decimal
 from uuid import uuid4
@@ -360,3 +360,230 @@ def get_returnable_purchase_items(
         })
 
     return result
+
+
+def purchase_return_analytics(db: Session, current_user):
+
+    # 1. Total completed returns
+    total_returns = db.query(PurchaseReturn).filter(
+        PurchaseReturn.user_id == current_user.id,
+        PurchaseReturn.status == "completed"
+    ).count()
+
+    # 2. Total returned value
+    total_returned_value = (
+        db.query(func.sum(PurchaseReturn.total_amount))
+        .filter(
+            PurchaseReturn.user_id == current_user.id,
+            PurchaseReturn.status == "completed"
+        )
+        .scalar() or 0
+    )
+
+    # 3. Average return value
+    average_return_value = (
+        total_returned_value / total_returns
+        if total_returns > 0 else 0
+    )
+
+    # 4. Total returned units
+    total_returned_units = (
+        db.query(func.sum(PurchaseReturnItem.quantity))
+        .join(
+            PurchaseReturn,
+            PurchaseReturn.id == PurchaseReturnItem.return_id
+        )
+        .filter(
+            PurchaseReturn.user_id == current_user.id,
+            PurchaseReturn.status == "completed"
+        )
+        .scalar() or 0
+    )
+
+    # 5. Total purchased units
+    total_purchased_units = (
+        db.query(func.sum(PurchaseItem.quantity))
+        .join(
+            Purchase,
+            Purchase.id == PurchaseItem.purchase_id
+        )
+        .filter(
+            Purchase.user_id == current_user.id,
+            Purchase.status == "received"
+        )
+        .scalar() or 0
+    )
+
+    # 6. Total purchase spending
+    total_purchase_value = (
+        db.query(func.sum(Purchase.total_amount))
+        .filter(
+            Purchase.user_id == current_user.id,
+            Purchase.status == "received"
+        )
+        .scalar() or 0
+    )
+
+    # 7. Return rates
+    unit_return_rate = (
+        (total_returned_units / total_purchased_units) * 100
+        if total_purchased_units > 0 else 0
+    )
+
+    value_return_rate = (
+        (total_returned_value / total_purchase_value) * 100
+        if total_purchase_value > 0 else 0
+    )
+
+    # 8. Monthly return trends
+    monthly_returns = (
+        db.query(
+            extract("year", PurchaseReturn.created_at).label("year"),
+            extract("month", PurchaseReturn.created_at).label("month"),
+            func.count(PurchaseReturn.id).label("return_count"),
+            func.sum(PurchaseReturn.total_amount).label("total_amount")
+        )
+        .filter(
+            PurchaseReturn.user_id == current_user.id,
+            PurchaseReturn.status == "completed"
+        )
+        .group_by(
+            extract("year", PurchaseReturn.created_at),
+            extract("month", PurchaseReturn.created_at)
+        )
+        .order_by(
+            extract("year", PurchaseReturn.created_at),
+            extract("month", PurchaseReturn.created_at)
+        )
+        .all()
+    )
+
+    months = [
+        "",
+        "Jan", "Feb", "Mar", "Apr",
+        "May", "Jun", "Jul", "Aug",
+        "Sep", "Oct", "Nov", "Dec"
+    ]
+
+    monthly_returns = [
+        {
+            "year": int(row.year),
+            "month": months[int(row.month)],
+            "return_count": row.return_count,
+            "total_amount": float(row.total_amount or 0)
+        }
+        for row in monthly_returns
+    ]
+
+    # 9. Top returned products
+    top_returned_products = (
+        db.query(
+            Inventory.id.label("inventory_id"),
+            Inventory.product_name.label("product_name"),
+            Inventory.sku.label("sku"),
+            func.sum(PurchaseReturnItem.quantity).label("returned_quantity"),
+            func.sum(PurchaseReturnItem.subtotal).label("returned_value")
+        )
+        .join(
+            PurchaseReturnItem,
+            PurchaseReturnItem.inventory_id == Inventory.id
+        )
+        .join(
+            PurchaseReturn,
+            PurchaseReturn.id == PurchaseReturnItem.return_id
+        )
+        .filter(
+            PurchaseReturn.user_id == current_user.id,
+            PurchaseReturn.status == "completed",
+            Inventory.user_id == current_user.id
+        )
+        .group_by(
+            Inventory.id,
+            Inventory.product_name,
+            Inventory.sku
+        )
+        .order_by(
+            func.sum(PurchaseReturnItem.quantity).desc()
+        )
+        .limit(5)
+        .all()
+    )
+
+    top_returned_products = [
+        {
+            "inventory_id": row.inventory_id,
+            "product_name": row.product_name,
+            "sku": row.sku,
+            "returned_quantity": int(row.returned_quantity or 0),
+            "returned_value": float(row.returned_value or 0)
+        }
+        for row in top_returned_products
+    ]
+
+    # 10. Top return reasons
+    top_return_reasons = (
+        db.query(
+            PurchaseReturn.reason.label("reason"),
+            func.count(PurchaseReturn.id).label("return_count"),
+            func.sum(PurchaseReturn.total_amount).label("total_amount")
+        )
+        .filter(
+            PurchaseReturn.user_id == current_user.id,
+            PurchaseReturn.status == "completed"
+        )
+        .group_by(PurchaseReturn.reason)
+        .order_by(
+            func.count(PurchaseReturn.id).desc()
+        )
+        .limit(5)
+        .all()
+    )
+
+    top_return_reasons = [
+        {
+            "reason": row.reason,
+            "return_count": row.return_count,
+            "total_amount": float(row.total_amount or 0)
+        }
+        for row in top_return_reasons
+    ]
+
+    # 11. Recent returns
+    recent_returns = (
+        db.query(PurchaseReturn)
+        .filter(
+            PurchaseReturn.user_id == current_user.id
+        )
+        .order_by(
+            PurchaseReturn.created_at.desc()
+        )
+        .limit(5)
+        .all()
+    )
+
+    recent_returns_data = [
+        {
+            "id": purchase_return.id,
+            "return_number": purchase_return.return_number,
+            "purchase_id": purchase_return.purchase_id,
+            "total_amount": float(purchase_return.total_amount or 0),
+            "reason": purchase_return.reason,
+            "status": purchase_return.status,
+            "created_at": purchase_return.created_at
+        }
+        for purchase_return in recent_returns
+    ]
+
+    return {
+        "total_returns": total_returns,
+        "total_returned_value": float(total_returned_value),
+        "average_return_value": float(average_return_value),
+        "total_returned_units": int(total_returned_units),
+        "total_purchased_units": int(total_purchased_units),
+        "unit_return_rate": float(unit_return_rate),
+        "value_return_rate": float(value_return_rate),
+        "monthly_returns": monthly_returns,
+        "top_returned_products": top_returned_products,
+        "top_return_reasons": top_return_reasons,
+        "recent_returns": recent_returns_data
+    }
